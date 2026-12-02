@@ -4,12 +4,6 @@ on:
   push:
     tags:
       - "[0-9]*"
-  workflow_call:
-    inputs:
-      ref:
-        description: "Git ref (usually a tag) to build and publish"
-        type: string
-        required: true
   workflow_dispatch:
     inputs:
       ref:
@@ -36,8 +30,8 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          # On workflow_call, build the ref the caller just tagged. On a tag
-          # push, the default checkout is already that tag.
+          # On workflow_dispatch, build the given ref. On a tag push, the
+          # default checkout is already that tag.
           ref: ${{ inputs.ref || github.ref }}
           persist-credentials: false
 

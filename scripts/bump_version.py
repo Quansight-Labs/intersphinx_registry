@@ -105,7 +105,11 @@ def main() -> None:
     run(["git", "add", str(INIT.relative_to(ROOT))], dry=False, log=log)
     run(["git", "commit", "-m", f"release {new_str}"], dry=False, log=log)
     if not args.no_tag:
-        run(["git", "tag", new_str], dry=False, log=log)
+        run(
+            ["git", "tag", "-a", new_str, "-m", f"release {new_str}"],
+            dry=False,
+            log=log,
+        )
 
 
 if __name__ == "__main__":

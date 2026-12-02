@@ -4,32 +4,34 @@ on:
   workflow_dispatch:
     inputs:
       dry_run:
-        description: "Dry run (bump/commit/tag locally but do not push)"
+        description: "Dry run (bump/commit/tag/build but do not push or publish)"
         type: boolean
         default: false
 
-permissions:
-  contents: read
+permissions: {}
 
 concurrency:
   group: "release"
   cancel-in-progress: false
 
 jobs:
-  bump-tag-push:
-    name: Bump version, tag, and push
+  bump-tag-build:
+    name: Bump version, tag, build, and push
     runs-on: ubuntu-latest
     permissions:
-      contents: write # to push the commit and tag
+      contents: write # to push the release commit and tag to main
     outputs:
       version: ${{ steps.bump.outputs.version }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: main
           fetch-depth: 0
-          persist-credentials: true
+          # Needed for the `git push` below. Nothing from the checkout is
+          # uploaded as an artifact except dist/.
+          persist-credentials: true # zizmor: ignore[artipacked]
 
-      - uses: actions/setup-python@v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.x"
 
@@ -40,42 +42,77 @@ jobs:
           echo "version=$version" >> "$GITHUB_OUTPUT"
 
       - name: Fail if tag already exists
+        env:
+          VERSION: ${{ steps.bump.outputs.version }}
         run: |
-          tag="${{ steps.bump.outputs.version }}"
-          if git rev-parse -q --verify "refs/tags/$tag" >/dev/null; then
-            echo "::error::Tag $tag already exists."
+          if git rev-parse -q --verify "refs/tags/$VERSION" >/dev/null; then
+            echo "::error::Tag $VERSION already exists."
             exit 1
           fi
 
       - name: Bump, commit, and tag
+        env:
+          VERSION: ${{ steps.bump.outputs.version }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          python scripts/bump_version.py --version "${{ steps.bump.outputs.version }}"
+          python scripts/bump_version.py --version "$VERSION"
+          git show --stat HEAD
 
-      - name: Show diff
-        run: git show --stat HEAD
+      - name: Build package
+        run: |
+          python -m pip install --upgrade pip build
+          python -m build
+          ls -l dist/
+
+      - name: Check built version matches tag
+        env:
+          VERSION: ${{ steps.bump.outputs.version }}
+        run: |
+          ls dist/ | grep -F -- "-${VERSION}" || {
+            echo "::error::dist/ does not contain version $VERSION"; exit 1; }
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dist
+          path: dist/
+          if-no-files-found: error
 
       - name: Push commit and tag
         if: ${{ !inputs.dry_run }}
-        run: git push origin HEAD "${{ steps.bump.outputs.version }}"
+        env:
+          VERSION: ${{ steps.bump.outputs.version }}
+        run: git push origin HEAD:main "refs/tags/$VERSION"
 
       - name: Dry run summary
         if: ${{ inputs.dry_run }}
+        env:
+          VERSION: ${{ steps.bump.outputs.version }}
         run: |
-          echo "Dry run: not pushing. Would have pushed commit and tag ${{ steps.bump.outputs.version }}."
+          echo "Dry run: not pushing. Would have pushed commit and tag $VERSION."
           git log -1
-          git tag -l "${{ steps.bump.outputs.version }}"
+          git tag -l "$VERSION"
 
-  publish:
-    # A push made with GITHUB_TOKEN does not trigger further workflows, so the
-    # tag push above never fires publish.yml's `on: push: tags`. Call it here.
-    name: Publish to PyPI
-    needs: bump-tag-push
+  pypi-publish:
+    # Publishing happens in this workflow rather than by calling publish.yml:
+    # PyPI Trusted Publishing does not support reusable workflows (it matched
+    # the token against publish.yml and rejected it on 2026-09-05). PyPI must
+    # list release.yml + environment `pypi` as a trusted publisher.
+    # (A tag pushed with GITHUB_TOKEN also never triggers publish.yml.)
+    name: Upload release to PyPI
+    needs: bump-tag-build
     if: ${{ !inputs.dry_run }}
-    uses: ./.github/workflows/publish.yml
-    with:
-      ref: ${{ needs.bump-tag-push.outputs.version }}
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/p/intersphinx_registry
     permissions:
-      contents: read
       id-token: write # for trusted publishing to PyPI
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist
+          path: dist/
+
+      - name: Publish package
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086
