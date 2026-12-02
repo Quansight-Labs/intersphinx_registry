@@ -1,4 +1,8 @@
-name: "CD"
+# Build and upload an existing tag to PyPI. Runs when a version tag is pushed
+# by hand (see "Manual release" in RELEASING.md), or by hand to re-publish a tag.
+# The normal release path is release.yml, which publishes on its own: a tag it
+# pushes with GITHUB_TOKEN does not trigger this workflow.
+name: "Publish tag to PyPI"
 
 on:
   push:

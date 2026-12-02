@@ -26,7 +26,7 @@ _ALIASES = {
 
 def _get_all_mappings() -> dict[str, tuple[str, str | None]]:
     return cast(
-        dict[str, Tuple[str, Optional[str]]],
+        dict[str, tuple[str, str | None]],
         {k: tuple(v) for (k, v) in json.loads(registry_file.read_bytes()).items()},
     )
 
@@ -74,6 +74,6 @@ def get_intersphinx_mapping(
     missing = resolved_packages - set(mapping)
     if missing:
         raise ValueError(
-            f"Some libraries in 'packages' not found in registry: {repr(sorted(missing))}"
+            f"Some libraries in 'packages' not found in registry: {sorted(missing)!r}"
         )
     return {k: v for k, v in mapping.items() if k in resolved_packages}
