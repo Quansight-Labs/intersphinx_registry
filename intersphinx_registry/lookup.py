@@ -3,7 +3,6 @@ import shutil
 import sys
 from io import BytesIO
 from pathlib import Path
-from typing import Optional
 from urllib.parse import urljoin
 
 import requests
@@ -79,7 +78,7 @@ def print_info() -> None:
         print(f"Packages in registry:  Error reading registry ({e})")
 
 
-def lookup_packages(packages_str: str, search_term: Optional[str] = None) -> None:
+def lookup_packages(packages_str: str, search_term: str | None = None) -> None:
     """
     Look up intersphinx targets for specified packages.
 
