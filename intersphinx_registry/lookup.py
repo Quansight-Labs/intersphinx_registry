@@ -153,7 +153,7 @@ def lookup_packages(packages_str: str, search_term: str | None = None) -> None:
             width[i] = max(width[i], len(str(x)))
 
     for key, entry, proj, version, display_name, url_path in filtered:
-        w_key, w_entry, w_proj, w_version, w_di, w_url = width
+        w_key, w_entry, w_proj, w_version, w_di, _w_url = width
         print(
             f"{key:<{w_key}}  {entry:<{w_entry}}  {proj:<{w_proj}}  "
             f"{version:<{w_version}}  {display_name!r:<{w_di + 2}}  {url_path}"
