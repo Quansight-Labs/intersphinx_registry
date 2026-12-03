@@ -36,8 +36,8 @@ python scripts/bump_version.py          # commits "release X", tags X (annotated
 git push origin main "$(git describe --tags --abbrev=0)"
 ```
 
-Pushing the tag triggers `.github/workflows/publish.yml` ("CD"), which builds
-and uploads to PyPI. To re-publish an existing tag, run "CD" by hand and enter the tag as `ref`.
+Pushing the tag triggers `.github/workflows/publish.yml` ("Publish tag to PyPI"), which builds
+and uploads to PyPI. To re-publish an existing tag, run "Publish tag to PyPI" by hand and enter the tag as `ref`.
 
 Versions are `0.YYMM.D`. If today's version already exists, the script uses
 tomorrow's date, so a second release on the same day still works.

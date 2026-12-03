@@ -136,7 +136,7 @@ def _do_reverse_lookup(
             resp = requests.get(inv_url, timeout=25)
             resp.raise_for_status()
             inv = InventoryFile.load(BytesIO(resp.content), base_url, urljoin)
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 - remote inventory may be malformed in many ways; fall back to unresolved results
             warnings.warn(
                 f"Failed to load inventory for '{package}' from {inv_url}: {e}",
                 UserWarning,

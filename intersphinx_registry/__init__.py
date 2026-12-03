@@ -7,7 +7,7 @@ from __future__ import annotations
 import json
 import warnings
 from pathlib import Path
-from typing import Optional, Tuple, cast
+from typing import cast
 
 # See issue 4, we this the best format is Major.YYMM.day,
 # in case of multiple releases a day we can borrow the next day's date.
@@ -26,13 +26,13 @@ _ALIASES = {
 
 def _get_all_mappings() -> dict[str, tuple[str, str | None]]:
     return cast(
-        dict[str, Tuple[str, Optional[str]]],
+        dict[str, tuple[str, str | None]],
         {k: tuple(v) for (k, v) in json.loads(registry_file.read_bytes()).items()},
     )
 
 
 def get_intersphinx_mapping(
-    *, packages: set[str] = set()
+    *, packages: set[str] | None = None
 ) -> dict[str, tuple[str, str | None]]:
     """
     Return values of intersphinx_mapping for sphinx configuration.
@@ -50,6 +50,8 @@ def get_intersphinx_mapping(
         the `object.inv` which can be a non-negligible amount of data.
 
     """
+    if packages is None:
+        packages = set()
     if len(packages) == 0:
         raise ValueError(
             'You must explicitly give a list of packages for which to download intersphinx inventories: get_intersphinx_mapping(packages=["IPython", "numpy",...]).'
@@ -74,6 +76,6 @@ def get_intersphinx_mapping(
     missing = resolved_packages - set(mapping)
     if missing:
         raise ValueError(
-            f"Some libraries in 'packages' not found in registry: {repr(sorted(missing))}"
+            f"Some libraries in 'packages' not found in registry: {sorted(missing)!r}"
         )
     return {k: v for k, v in mapping.items() if k in resolved_packages}

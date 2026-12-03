@@ -61,7 +61,7 @@ def _cleanup_old_caches() -> None:
         if version_dir.is_dir() and version_dir.name != current_version:
             try:
                 shutil.rmtree(version_dir)
-            except Exception:
+            except OSError:
                 pass
 
 

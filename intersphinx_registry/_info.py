@@ -29,7 +29,7 @@ packages = set(sys.argv[1].split(","))
 if packages == {":all:"}:
     from intersphinx_registry import _get_all_mappings
 
-    packages = set(list(_get_all_mappings().keys()))
+    packages = set(_get_all_mappings().keys())
 
 print("Looking up metadata for", len(packages), "package")
 
@@ -60,7 +60,7 @@ flattened = []
 for key, base_url, data in results:
     try:
         inv = Inventory(zlib=data)
-    except Exception:
+    except Exception:  # noqa: BLE001 - sphobjinv can raise many parse errors; skip bad inventories
         print("ERROR with", key, base_url, file=sys.stderr)
         continue
     flattened.append((key, base_url, inv.project, inv.version, inv.count))

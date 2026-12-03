@@ -3,7 +3,6 @@ import shutil
 import sys
 from io import BytesIO
 from pathlib import Path
-from typing import Optional
 from urllib.parse import urljoin
 
 import requests
@@ -32,7 +31,7 @@ def clear_cache() -> None:
                     item.unlink()
                 elif item.is_dir():
                     shutil.rmtree(item)
-            except Exception as e:
+            except OSError as e:
                 print(f"Warning: Could not remove {item}: {e}")
 
     print("Cache cleared successfully")
@@ -54,7 +53,7 @@ def get_info() -> dict[str, str]:
     try:
         cache_dir = _get_cache_dir()
         info["cache_location"] = str(cache_dir)
-    except Exception:
+    except OSError:
         info["cache_location"] = "N/A (dependencies not installed)"
 
     return info
@@ -75,11 +74,11 @@ def print_info() -> None:
         registry_file_path = Path(__file__).parent / "registry.json"
         registry = json.loads(registry_file_path.read_bytes())
         print(f"Packages in registry:  {len(registry)}")
-    except Exception as e:
+    except (OSError, ValueError) as e:
         print(f"Packages in registry:  Error reading registry ({e})")
 
 
-def lookup_packages(packages_str: str, search_term: Optional[str] = None) -> None:
+def lookup_packages(packages_str: str, search_term: str | None = None) -> None:
     """
     Look up intersphinx targets for specified packages.
 
@@ -113,7 +112,7 @@ def lookup_packages(packages_str: str, search_term: Optional[str] = None) -> Non
         except requests.RequestException as e:
             print(f"Warning: Failed to fetch {final_url}: {e}", file=sys.stderr)
             continue
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 - remote inventory may be malformed in many ways; skip it
             print(
                 f"Warning: Failed to load inventory from {final_url}: {e}",
                 file=sys.stderr,
@@ -154,7 +153,7 @@ def lookup_packages(packages_str: str, search_term: Optional[str] = None) -> Non
             width[i] = max(width[i], len(str(x)))
 
     for key, entry, proj, version, display_name, url_path in filtered:
-        w_key, w_entry, w_proj, w_version, w_di, w_url = width
+        w_key, w_entry, w_proj, w_version, w_di, _w_url = width
         print(
             f"{key:<{w_key}}  {entry:<{w_entry}}  {proj:<{w_proj}}  "
             f"{version:<{w_version}}  {display_name!r:<{w_di + 2}}  {url_path}"
@@ -179,5 +178,5 @@ if __name__ == "__main__":
 
     try:
         lookup_packages(packages_str, search_term)
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 - top-level CLI handler reports any failure
         sys.exit(f"ERROR: {e}")

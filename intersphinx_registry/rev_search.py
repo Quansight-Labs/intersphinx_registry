@@ -1,6 +1,7 @@
 import re
+from collections.abc import Iterable
 from pathlib import Path
-from typing import Iterable, NamedTuple, Optional, Tuple, Union
+from typing import NamedTuple
 
 from .reverse_lookup import ReverseLookupResult, _do_reverse_lookup
 from .utils import _are_dependencies_available, _compress_user_path
@@ -29,18 +30,18 @@ class Added(str):
     """Token representing added text."""
 
 
-Token = Union[Unchanged, Removed, Added]
+Token = Unchanged | Removed | Added
 
 # OutputReplacementContext: tuple of three token sequences
 # (context_before_tokens, target_line_tokens, context_after_tokens)
-OutputReplacementContext = Tuple[
-    Tuple[Token, ...],
-    Tuple[Token, ...],
-    Tuple[Token, ...],
+OutputReplacementContext = tuple[
+    tuple[Token, ...],
+    tuple[Token, ...],
+    tuple[Token, ...],
 ]
 
 
-def normalise_token_stream(tokens: Tuple[Token, ...]) -> Tuple[Token, ...]:
+def normalise_token_stream(tokens: tuple[Token, ...]) -> tuple[Token, ...]:
     """
     Normalize a token stream by:
     1. Filtering out empty tokens
@@ -134,7 +135,7 @@ class UrlReplacement(NamedTuple):
     matched_url: str
     context_old: OutputReplacementContext
     context_new: OutputReplacementContext
-    inventory_url: Optional[str]
+    inventory_url: str | None
 
 
 class ReplacementContext(NamedTuple):
@@ -202,7 +203,7 @@ def _compute_full_link_replacement(
     context_after_str: str,
     lookup_result: ReverseLookupResult,
     target: str,
-) -> Optional[tuple[OutputReplacementContext, OutputReplacementContext]]:
+) -> tuple[OutputReplacementContext, OutputReplacementContext] | None:
     """
     Handle full RST link replacement.
 
@@ -297,7 +298,7 @@ def _compute_simple_link_replacement(
     lookup_result: ReverseLookupResult,
     target: str,
     rst_ref: str,
-) -> Optional[tuple[OutputReplacementContext, OutputReplacementContext]]:
+) -> tuple[OutputReplacementContext, OutputReplacementContext] | None:
     """
     Handle simple RST link replacement (may span multiple lines).
 
@@ -445,7 +446,7 @@ def process_one_file(rst_file: Path):
                 for url in urls:
                     url = url.rstrip(".,;:!?)")
                     url_locations.setdefault(url, []).append((line_num, line.rstrip()))
-    except Exception:
+    except (OSError, UnicodeDecodeError):
         return
 
     if not url_locations:
@@ -499,7 +500,7 @@ def process_one_file(rst_file: Path):
 
 
 def format_tokens(
-    tokens: Tuple[Token, ...],
+    tokens: tuple[Token, ...],
     prefix: str = "",
     defaultFG: str = "",
     AddedHighlight: str = "",
@@ -535,9 +536,9 @@ def format_tokens(
 
     for token in tokens:
         if isinstance(token, Added):
-            output += f"{AddedHighlight}{str(token)}{RESET}{defaultFG}"
+            output += f"{AddedHighlight}{token!s}{RESET}{defaultFG}"
         elif isinstance(token, Removed):
-            output += f"{RemovedHighlight}{str(token)}{RESET}{defaultFG}"
+            output += f"{RemovedHighlight}{token!s}{RESET}{defaultFG}"
         else:  # Unchanged
             output += str(token)
 
@@ -674,17 +675,18 @@ def search_one_file(rst_file: Path) -> None:
 
                 print(f"{spaces}{highlighted_url}")
 
-        if ctx_before_tokens_old or ctx_before_tokens_new:
-            if ctx_before_tokens_old != ctx_before_tokens_new:
-                print(
-                    format_tokens(
-                        ctx_before_tokens_new,
-                        "     + ",
-                        defaultFG=GREEN,
-                        AddedHighlight=GREEN_BG,
-                        RemovedHighlight=RED_BG,
-                    )
+        if (
+            ctx_before_tokens_old or ctx_before_tokens_new
+        ) and ctx_before_tokens_old != ctx_before_tokens_new:
+            print(
+                format_tokens(
+                    ctx_before_tokens_new,
+                    "     + ",
+                    defaultFG=GREEN,
+                    AddedHighlight=GREEN_BG,
+                    RemovedHighlight=RED_BG,
                 )
+            )
         print(
             format_tokens(
                 target_tokens_new,
