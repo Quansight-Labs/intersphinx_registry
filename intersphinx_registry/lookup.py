@@ -31,7 +31,7 @@ def clear_cache() -> None:
                     item.unlink()
                 elif item.is_dir():
                     shutil.rmtree(item)
-            except Exception as e:
+            except OSError as e:
                 print(f"Warning: Could not remove {item}: {e}")
 
     print("Cache cleared successfully")
@@ -53,7 +53,7 @@ def get_info() -> dict[str, str]:
     try:
         cache_dir = _get_cache_dir()
         info["cache_location"] = str(cache_dir)
-    except Exception:
+    except OSError:
         info["cache_location"] = "N/A (dependencies not installed)"
 
     return info
@@ -74,7 +74,7 @@ def print_info() -> None:
         registry_file_path = Path(__file__).parent / "registry.json"
         registry = json.loads(registry_file_path.read_bytes())
         print(f"Packages in registry:  {len(registry)}")
-    except Exception as e:
+    except (OSError, ValueError) as e:
         print(f"Packages in registry:  Error reading registry ({e})")
 
 
@@ -112,7 +112,7 @@ def lookup_packages(packages_str: str, search_term: str | None = None) -> None:
         except requests.RequestException as e:
             print(f"Warning: Failed to fetch {final_url}: {e}", file=sys.stderr)
             continue
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 - remote inventory may be malformed in many ways; skip it
             print(
                 f"Warning: Failed to load inventory from {final_url}: {e}",
                 file=sys.stderr,
@@ -178,5 +178,5 @@ if __name__ == "__main__":
 
     try:
         lookup_packages(packages_str, search_term)
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 - top-level CLI handler reports any failure
         sys.exit(f"ERROR: {e}")
