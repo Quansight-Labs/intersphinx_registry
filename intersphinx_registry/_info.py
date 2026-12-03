@@ -60,7 +60,7 @@ flattened = []
 for key, base_url, data in results:
     try:
         inv = Inventory(zlib=data)
-    except Exception:
+    except Exception:  # noqa: BLE001 - sphobjinv can raise many parse errors; skip bad inventories
         print("ERROR with", key, base_url, file=sys.stderr)
         continue
     flattened.append((key, base_url, inv.project, inv.version, inv.count))
