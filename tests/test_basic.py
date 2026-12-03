@@ -39,7 +39,7 @@ def test_format_reachable(key: str):
     session = requests.Session()
     adapter = requests.adapters.HTTPAdapter(max_retries=1)
     session.mount("https://", adapter)
-    url, obj = MAPPING[key]
+    _url, obj = MAPPING[key]
     if obj is None:
         session.head(format_target(key), allow_redirects=True).raise_for_status()
     else:
@@ -50,7 +50,7 @@ def test_format_reachable(key: str):
 
 @pytest.mark.parametrize("key", sorted(keys))
 def test_url_end_in_slash(key: str):
-    url, obj = MAPPING[key]
+    url, _obj = MAPPING[key]
     assert url.endswith("/"), (
         "base url should generally ends with / (you can request an exception)"
     )
@@ -87,12 +87,11 @@ def test_unique_base_urls():
     DUPLICATE_EXCLUSION = {"pyqt", "pyqt5"}
     base_urls = {}
     for package, (base_url, _obj) in MAPPING.items():
-        if base_url in base_urls:
-            if package not in DUPLICATE_EXCLUSION:
-                pytest.fail(
-                    f"Duplicate base URL found: {base_url}\n"
-                    f"  Used by packages: {base_urls[base_url]} and {package}"
-                )
+        if base_url in base_urls and package not in DUPLICATE_EXCLUSION:
+            pytest.fail(
+                f"Duplicate base URL found: {base_url}\n"
+                f"  Used by packages: {base_urls[base_url]} and {package}"
+            )
         base_urls[base_url] = package
 
 

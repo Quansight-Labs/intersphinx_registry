@@ -29,7 +29,7 @@ packages = set(sys.argv[1].split(","))
 if packages == {":all:"}:
     from intersphinx_registry import _get_all_mappings
 
-    packages = set(list(_get_all_mappings().keys()))
+    packages = set(_get_all_mappings().keys())
 
 print("Looking up metadata for", len(packages), "package")
 

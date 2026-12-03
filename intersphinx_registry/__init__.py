@@ -32,7 +32,7 @@ def _get_all_mappings() -> dict[str, tuple[str, str | None]]:
 
 
 def get_intersphinx_mapping(
-    *, packages: set[str] = set()
+    *, packages: set[str] | None = None
 ) -> dict[str, tuple[str, str | None]]:
     """
     Return values of intersphinx_mapping for sphinx configuration.
@@ -50,6 +50,8 @@ def get_intersphinx_mapping(
         the `object.inv` which can be a non-negligible amount of data.
 
     """
+    if packages is None:
+        packages = set()
     if len(packages) == 0:
         raise ValueError(
             'You must explicitly give a list of packages for which to download intersphinx inventories: get_intersphinx_mapping(packages=["IPython", "numpy",...]).'
